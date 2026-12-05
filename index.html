@@ -36,6 +36,13 @@ h1,h2,h3,.dsp{font-family:Oswald,"Golos Text",sans-serif;font-weight:600;line-he
 .cc{aspect-ratio:1;border:0;border-radius:8px;padding:0;font-size:14px;line-height:1;display:grid;place-items:center;background:#ffffff80}
 .cc.fut{opacity:.45}.cc.ok{background:rgba(111,211,154,.85)}.cc.miss{background:rgba(229,72,60,.25);filter:grayscale(.6)}.cc.now{background:var(--or);box-shadow:0 0 0 2px var(--ink);animation:ccp 1.6s ease-in-out infinite alternate}
 .cc.end{box-shadow:0 0 0 2px var(--ink);opacity:1;font-size:16px}@keyframes ccp{to{transform:scale(1.08)}}
+#pet{position:fixed;left:0;top:0;width:96px;height:96px;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#pet.drag{transition:none;cursor:grabbing}#pet img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(20,20,40,.28));animation:pbob 2.6s ease-in-out infinite;transform-origin:50% 90%}
+#pet.drag img{animation:none;transform:scale(1.15)}#pet.hop img{animation:phop .5s cubic-bezier(.3,1.6,.5,1)}#pet.land img{animation:pland .45s ease-out}
+@keyframes pbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}@keyframes phop{40%{transform:translateY(-22px) scale(1.08)}}@keyframes pland{0%{transform:scale(1.2,.8)}60%{transform:scale(.95,1.05)}100%{transform:none}}
+#pet .pb{position:absolute;bottom:100%;right:0;width:200px;margin-bottom:4px;padding:10px 12px;border-radius:16px 16px 4px 16px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;line-height:1.35;box-shadow:0 8px 24px rgba(20,20,40,.18);pointer-events:none}
+#pet.lf .pb{right:auto;left:0;border-radius:16px 16px 16px 4px}#pet .pb.in{animation:pbin .3s cubic-bezier(.2,1.4,.4,1)}@keyframes pbin{from{opacity:0;transform:translateY(8px) scale(.9)}}
+@media (prefers-reduced-motion:reduce){#pet img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -246,7 +253,7 @@ const LV=['A1','A2','B1','B2'],LVS=[2,3],IV=[1,2,4,7,14,30,60],KEY='eigoquest.v2
 const DC=['rgba(255,157,92,.68)','rgba(246,214,74,.66)','rgba(184,164,255,.66)','rgba(111,211,154,.66)','rgba(127,188,255,.66)','rgba(246,160,207,.66)'];
 const SPK='<svg><use href="#spk"/></svg>',ARR='→';
 let W=[],TOP=[],ORDER=[],S,Q=null,tick=null,gtick=null;
-const fresh=()=>({name:'',start:2,learned:{},lessons:0,lessonWords:[],lessonDate:'',today:null,streak:0,best:0,last:'',days:[],freezes:0,xp:0,coins:100,wish:[{n:'Бөмбөлөгт цай',c:400},{n:'Хамт кино үзэх орой',c:900},{n:'Манга ном',c:1600},{n:'Аниме фигур',c:3000}],claims:[],badges:[],maxCombo:0,early:0,night:0,readCh:[],tests:{},wk:{},exams:{},legSeen:-1,gram:{},facts:[],blitz:0,log:{},wa:{},pin:'',bday:'02-19',bdayY:0,miles:[],started:today()});
+const fresh=()=>({name:'',start:2,learned:{},lessons:0,lessonWords:[],lessonDate:'',today:null,streak:0,best:0,last:'',days:[],freezes:0,xp:0,coins:100,wish:[{n:'Бөмбөлөгт цай',c:400},{n:'Хамт кино үзэх орой',c:900},{n:'Манга ном',c:1600},{n:'Аниме фигур',c:3000}],claims:[],badges:[],maxCombo:0,early:0,night:0,readCh:[],tests:{},wk:{},exams:{},legSeen:-1,pet:{id:1,on:1,x:-1,y:-1},gram:{},facts:[],blitz:0,log:{},wa:{},pin:'',bday:'02-19',bdayY:0,miles:[],started:today()});
 function load(){try{const t=localStorage.getItem(KEY);S=t?Object.assign(fresh(),JSON.parse(t)):null}catch(e){S=null}}
 function migWk(){try{if(!S||Object.keys(S.wk||{}).length||!S.lessonWords||!S.lessonWords.length)return;const mon=wkStart(new Date());let n=0;for(let q=0;q<6;q++){const L=S.log[ds(plus(mon,q))];if(L&&L.l)n++}if(S.lessonDate===today()&&!(S.log[today()]||{}).l)n++;if(!n)return;S.wk[ds(mon)]=[...new Set([].concat(...S.lessonWords.slice(-n)))];save()}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -294,7 +301,7 @@ const gauge=c=>'<div class="bar" style="position:relative;height:10px;overflow:v
 function weekDays(){const d=new Date(),wd=(d.getDay()+6)%7,mon=new Date(d);mon.setDate(d.getDate()-wd);return ['Да','Мя','Лх','Пү','Ба','Бя','Ня'].map((n,k)=>{const x=new Date(mon);x.setDate(mon.getDate()+k);return '<div>'+n+'<i class="'+(S.days.includes(ds(x))?'on':'')+'"></i></div>'}).join('')}
 /* nav */
 let cur='home';
-function setTab(t){cur=t;Q=null;clearInterval(tick);clearInterval(gtick);$('.foot')&&$('.foot').remove();$('#nav').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));({home,dojo,read,bank,me})[t]();scrollTo(0,0)}
+function setTab(t){if(!document.getElementById('pet'))petInit();cur=t;Q=null;clearInterval(tick);clearInterval(gtick);$('.foot')&&$('.foot').remove();$('#nav').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));({home,dojo,read,bank,me})[t]();scrollTo(0,0)}
 /* home */
 function streakCard(){const done=S.last===today(),alive=S.streak>0&&(done||S.last===yest()),broke=!alive&&S.best>0;
 const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const hl=Math.floor((m-n)/36e5),ml=Math.floor((m-n)/6e4)%60;
@@ -327,6 +334,29 @@ Array.from({length:7},(_,y)=>'<span class="mono yl">'+(y+1)+'</span>'+Array.from
 '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">'+chip('✓ хүрсэн','rgba(111,211,154,.8)')+chip('✕ хүрээгүй','rgba(229,72,60,.25)')+chip('● энэ сар','var(--or)')+chip('🎓 6-р жил · 🗼 7-р жил','#ffffffb3')+'</div></div>';
 app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const i=+b.dataset.c,[n,f]=LEGS[i],P=L[i],st=P?legSt(P):'fut';sheet('<div style="text-align:center"><div style="font-size:60px">'+f+'</div><h2 style="font-size:30px">'+esc(n)+'</h2><p class="mono">'+(Math.floor(i/12)+1)+'-р жил · '+(i%12+1)+'-р сар · '+mlab(i)+'</p><p class="lbl">'+(st==='ok'?'✓ Амжилттай хүрсэн · '+P.cur.pct+'%':st==='miss'?'✕ Хүрч чадаагүй · '+P.cur.pct+'%':st==='now'?'Одоо энэ хот руу явж байна · '+P.cur.pct+'%':'Ирээдүйн хот · '+(i-idx)+' сарын дараа')+'</p></div><button class="pill" data-close>Хаах<i>✓</i></button>')});
 $('#quit').onclick=()=>setTab('home')}
+/* pet — хуруугаар чирдэг найз */
+const PETS=5;
+function petMsg(){const t=today(),done=S.lessonDate===t,sun=isSun(),P=weekP(),ks=Object.keys(S.learned).map(Number),w=ks.length?W[ks[rnd(ks.length)]]:null;
+const a=[];if(sun)a.push(P.ex?'Шалгалт '+P.ex.pct+'%! '+(P.ex.pct>=90?'Уулзах эрх авлаа 🫂':'Дараагийн 7 хоногт 💪'):'Өнөөдөр шалгалтын өдөр 📝 Амжилт!');
+else if(!done)a.push('Өнөөдрийн 7 үгээ хийх үү? 🔥','Streak '+S.streak+' өдөр. Тасалж болохгүй шүү!','Ердөө 1 минут ⏱️ Явцгаая!');
+else a.push('Өнөөдрийнхөө 7 үгийг хийчихлээ ✓','Маргааш дахиад уулзъя 👋','Энэ 7 хоногт '+P.words.length+'/'+P.den+' үг 📚');
+if(w)a.push('"'+w[0]+'" гэж юу билээ? → '+w[1]);
+a.push('Харвард хүртэл '+Math.max(0,72-legNow().idx)+' сар 🎓');return a[rnd(a.length)]}
+function petInit(){if(!S||document.getElementById('pet'))return;const pe=document.createElement('div');pe.id='pet';pe.innerHTML='<div class="pb" hidden></div><img alt="" draggable="false">';document.body.appendChild(pe);
+const img=pe.querySelector('img'),bub=pe.querySelector('.pb');let bt;
+const place=()=>{const p=S.pet,sz=96;let x=p.x,y=p.y;if(x<0||y<0){x=innerWidth-sz-12;y=innerHeight-sz-110}x=Math.max(0,Math.min(innerWidth-sz,x));y=Math.max(0,Math.min(innerHeight-sz-70,y));pe.style.transform='translate('+x+'px,'+y+'px)';pe._x=x;pe._y=y;pe.classList.toggle('lf',x<innerWidth/2)};
+const show=()=>{pe.hidden=!S.pet.on||$('#nav').hidden;img.src='pets/p'+(S.pet.id||1)+'.webp';place()};
+const say2=t=>{bub.textContent=t;bub.hidden=false;bub.classList.remove('in');void bub.offsetWidth;bub.classList.add('in');clearTimeout(bt);bt=setTimeout(()=>bub.hidden=true,3800)};
+let sx,sy,ox,oy,t0,mv=false,lt=0;
+pe.addEventListener('pointerdown',e=>{e.preventDefault();pe.setPointerCapture(e.pointerId);sx=e.clientX;sy=e.clientY;ox=pe._x;oy=pe._y;t0=Date.now();mv=false;pe.classList.add('drag')});
+pe.addEventListener('pointermove',e=>{if(!pe.classList.contains('drag'))return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)mv=true;if(!mv)return;bub.hidden=true;const x=Math.max(0,Math.min(innerWidth-96,ox+dx)),y=Math.max(0,Math.min(innerHeight-96,oy+dy));pe.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.max(-14,Math.min(14,dx/8))+'deg)';pe._x=x;pe._y=y});
+const up=e=>{if(!pe.classList.contains('drag'))return;pe.classList.remove('drag');if(mv){S.pet.x=pe._x;S.pet.y=pe._y;save();place();pe.classList.remove('land');void pe.offsetWidth;pe.classList.add('land')}else{const n=Date.now();if(n-lt<350){lt=0;petPick();return}lt=n;pe.classList.remove('hop');void pe.offsetWidth;pe.classList.add('hop');say2(petMsg())}};
+pe.addEventListener('pointerup',up);pe.addEventListener('pointercancel',up);
+new MutationObserver(show).observe($('#nav'),{attributes:true,attributeFilter:['hidden']});addEventListener('resize',place);pe._show=show;show();
+setTimeout(()=>{if(!pe.hidden&&S.lessonDate!==today())say2(petMsg())},1500)}
+function petPick(){const m=sheet('<h2 style="font-size:30px">Найзаа сонго</h2><p class="lbl">Хуруугаараа чирж хаана ч байрлуулж болно. Дарвал ярина, хоёр дарвал энэ цонх нээгдэнэ.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0">'+Array.from({length:PETS},(_,k)=>'<button data-p="'+(k+1)+'" class="card" style="margin:0;padding:8px;aspect-ratio:1;display:grid;place-items:center;'+(S.pet.id===k+1?'box-shadow:0 0 0 3px var(--ink)':'')+'"><img src="pets/p'+(k+1)+'.webp" style="width:100%;height:100%;object-fit:contain"></button>').join('')+'</div><button class="soft g" id="pt">'+(S.pet.on?'Найзыг нуух':'Найзыг харуулах')+'</button><button class="pill" data-close>Болсон<i>✓</i></button>');
+m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.pet.id=+b.dataset.p;S.pet.on=1;save();m.querySelectorAll('[data-p]').forEach(x=>x.style.boxShadow=x===b?'0 0 0 3px var(--ink)':'');const pe=$('#pet');pe&&pe._show()});
+m.querySelector('#pt').onclick=()=>{S.pet.on=S.pet.on?0:1;save();const pe=$('#pet');pe&&pe._show();m.querySelector('#pt').textContent=S.pet.on?'Найзыг нуух':'Найзыг харуулах'}}
 function legResult(){try{const L=legs();const le=L.reduce((a,P,i)=>P.ended?i:a,-1);if(le<0||(S.legSeen??-1)>=le)return;S.legSeen=le;save();const P=L[le],[n,f]=LEGS[le],[nn,nf]=legName(le+1),okk=P.cur.pct>=90;
 setTimeout(()=>sheet('<div style="text-align:center"><div style="font-size:64px;'+(okk?'':'filter:grayscale(1);opacity:.6')+'">'+f+'</div><h2 style="font-size:30px">'+(okk?esc(n)+'-д амжилттай хүрлээ!':'Энэ удаа '+esc(n)+'-д хүрч чадсангүй')+'</h2><p class="lbl">Сарын хувь '+P.cur.pct+'%. '+(okk?'Дараагийн хот: ':'Дараагийн хот ')+nf+' '+esc(nn)+(okk?'':'-д хичээгээд амжилттай хүрээрэй!')+'</p></div><button class="pill" data-close>'+(okk?'Цааш аялъя':'Хичээнэ')+'<i>'+ARR+'</i></button>'),700)}catch(e){}}
 function home(){const boss=0,done=S.lessonDate===today(),P0=weekP(),sun=isSun(),wd=(new Date().getDay()+6)%7,week=Math.floor(learnedN()/42)+1;const ww=P0.words,due=dueReview().length;
@@ -569,9 +599,10 @@ $('#bk').onclick=()=>from==='home'?setTab('home'):settings()}
 function settings(){$('#nav').hidden=true;app.innerHTML='<div class="qh"><span class="mono" style="flex:1">Тохиргоо</span><button class="x" id="bk">✕</button></div><h1 style="font-size:40px;margin-top:16px">Тохиргоо</h1>'+
 '<p class="mono" style="margin-top:22px">Нэр</p><input class="inp" id="nm" value="'+esc(S.name)+'"><p class="mono" style="margin-top:18px">Шинэ үгийн түвшин</p><div class="seg">'+LVS.map(k=>'<button data-sl="'+k+'" class="'+(S.start===k?'on':'')+'">'+LV[k]+'</button>').join('')+'</div><button class="pill" id="svn">Хадгалах<i>✓</i></button>'+
 '<p class="mono" style="margin-top:28px">Өдөр бүрийн сануулга</p><button class="li" id="rmd" style="width:100%"><span style="font-size:26px">🔔</span><div><b>'+(S.remind?'Өдөр бүр '+S.remind:'Сануулга тохируулах')+'</b><small>Тогтмол цагт утсанд мэдэгдэл ирнэ</small></div><span>'+ARR+'</span></button>'+
+'<p class="mono" style="margin-top:28px">Найз</p><button class="li" id="petb" style="width:100%"><img src="pets/p'+(S.pet.id||1)+'.webp" style="width:44px;height:44px;object-fit:contain"><div><b>Найзаа сонгох</b><small>'+(S.pet.on?'Дэлгэц дээр харагдаж байна':'Нуусан')+'</small></div><span>'+ARR+'</span></button>'+
 '<p class="mono" style="margin-top:28px">Эгчийн PIN</p><p class="lbl" style="margin-top:0">Зорилгын жагсаалтыг засахад шаардана'+(S.pin?' · тавигдсан':'')+'</p><input class="inp" id="pn" inputmode="numeric" maxlength="4" placeholder="'+(S.pin?'Одоогийн PIN':'4 оронтой PIN')+'"><button class="soft g" id="svp">'+(S.pin?'PIN арилгах':'PIN тавих')+'</button>'+
 '<p class="mono" style="margin-top:28px">Нөөц хуулбар</p><p class="lbl" style="margin-top:0">Ахиц энэ хөтөч дээр хадгалагддаг. 7 хоногт нэг удаа кодоо хуулж хадгалаарай.</p><button class="soft g" id="cp">Нөөц код хуулах</button><textarea class="inp" id="im" style="margin-top:10px" placeholder="Нөөц кодоо энд буулгаад сэргээнэ үү"></textarea><button class="soft g" id="rs">Сэргээх</button><button class="soft" id="rt" style="margin-top:28px;color:var(--bad);background:#fde4e1">Бүх ахицыг устгах</button>';
-$('#bk').onclick=()=>setTab('me');$('#rmd').onclick=()=>remindView('set');
+$('#bk').onclick=()=>setTab('me');$('#rmd').onclick=()=>remindView('set');$('#petb').onclick=petPick;
 $('#svn').onclick=()=>{S.name=$('#nm').value.trim().slice(0,30);save();toast('Хадгаллаа')};
 app.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{S.start=+b.dataset.sl;S.today=null;buildOrder();save();settings();toast('Шинэ үгс '+LV[S.start]+'-аас')});
 $('#svp').onclick=()=>{const p=$('#pn').value.trim();if(S.pin){if(p!==S.pin)return toast('PIN буруу');S.pin=''}else{if(!/^\d{4}$/.test(p))return toast('4 орон оруулна уу');S.pin=p}save();settings();toast('Хадгаллаа')};
