@@ -342,6 +342,18 @@ else if(!done)a.push('Өнөөдрийн 7 үгээ хийх үү? 🔥','Streak
 else a.push('Өнөөдрийнхөө 7 үгийг хийчихлээ ✓','Маргааш дахиад уулзъя 👋','Энэ 7 хоногт '+P.words.length+'/'+P.den+' үг 📚');
 if(w)a.push('"'+w[0]+'" гэж юу билээ? → '+w[1]);
 a.push('Харвард хүртэл '+Math.max(0,72-legNow().idx)+' сар 🎓');return a[rnd(a.length)]}
+/* хоёр төхөөрөмж/хувилбарын ахицыг нэгтгэх */
+function mergeS(a,b){const r=Object.assign(fresh(),b,a),U=(x,y)=>[...new Set([].concat(x||[],y||[]))];
+r.learned=Object.assign({},b.learned);for(const k in a.learned){const x=a.learned[k],y=r.learned[k];r.learned[k]=!y||(x.b||0)>=(y.b||0)?x:y}
+r.log=Object.assign({},b.log);for(const d in a.log){const x=a.log[d],y=r.log[d];r.log[d]=!y?x:Object.fromEntries(Object.keys(Object.assign({},x,y)).map(k=>[k,Math.max(x[k]||0,y[k]||0)]))}
+r.days=U(a.days,b.days).sort();r.readCh=U(a.readCh,b.readCh);r.badges=U(a.badges,b.badges);r.facts=U(a.facts,b.facts);
+r.wk=Object.assign({},b.wk);for(const k in a.wk)r.wk[k]=U(b.wk&&b.wk[k],a.wk[k]);r.exams=Object.assign({},b.exams,a.exams);for(const k in b.exams||{})if(a.exams&&a.exams[k]&&b.exams[k].pct>a.exams[k].pct)r.exams[k]=b.exams[k];
+r.gram=Object.assign({},b.gram);for(const k in a.gram||{}){const x=a.gram[k],y=r.gram[k];r.gram[k]=!y||(x.best||0)>=(y.best||0)?x:y}
+r.tests=Object.assign({},b.tests,a.tests);r.lessonWords=[];const seen=new Set();[].concat(b.lessonWords||[],a.lessonWords||[]).forEach(l=>{const k=JSON.stringify(l);if(!seen.has(k)){seen.add(k);r.lessonWords.push(l)}});
+r.lessons=Math.max(r.lessonWords.length,Object.values(r.log).filter(x=>x.l).length,a.lessons||0,b.lessons||0);
+r.started=[a.started,b.started].filter(Boolean).sort()[0]||a.started;r.coins=Math.max(a.coins||0,b.coins||0)+Math.min(a.coins||0,b.coins||0);r.best=Math.max(a.best||0,b.best||0);r.maxCombo=Math.max(a.maxCombo||0,b.maxCombo||0);r.blitz=Math.max(a.blitz||0,b.blitz||0);
+const ds2=r.days;let run=0,last=null;if(ds2.length){last=ds2[ds2.length-1];run=1;for(let i=ds2.length-1;i>0;i--){if(gap(ds2[i-1],ds2[i])===1)run++;else break}}r.last=last;r.streak=last&&(last===today()||last===yest())?run:0;r.best=Math.max(r.best,run);
+r.name=a.name||b.name;r.pin=a.pin||b.pin;r.pet=a.pet||b.pet;r.remind=a.remind||b.remind;r.lessonDate=[a.lessonDate,b.lessonDate].filter(Boolean).sort().pop();r.today=a.today&&a.today.date===today()?a.today:b.today;return r}
 function petInit(){if(!S||document.getElementById('pet'))return;const pe=document.createElement('div');pe.id='pet';pe.innerHTML='<div class="pb" hidden></div><img alt="" draggable="false">';document.body.appendChild(pe);
 const img=pe.querySelector('img'),bub=pe.querySelector('.pb');let bt;
 const place=()=>{const p=S.pet,sz=96;let x=p.x,y=p.y;if(x<0||y<0){x=innerWidth-sz-12;y=innerHeight-sz-110}x=Math.max(0,Math.min(innerWidth-sz,x));y=Math.max(0,Math.min(innerHeight-sz-70,y));pe.style.transform='translate('+x+'px,'+y+'px)';pe._x=x;pe._y=y;pe.classList.toggle('lf',x<innerWidth/2)};
@@ -607,7 +619,7 @@ $('#svn').onclick=()=>{S.name=$('#nm').value.trim().slice(0,30);save();toast('Х
 app.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{S.start=+b.dataset.sl;S.today=null;buildOrder();save();settings();toast('Шинэ үгс '+LV[S.start]+'-аас')});
 $('#svp').onclick=()=>{const p=$('#pn').value.trim();if(S.pin){if(p!==S.pin)return toast('PIN буруу');S.pin=''}else{if(!/^\d{4}$/.test(p))return toast('4 орон оруулна уу');S.pin=p}save();settings();toast('Хадгаллаа')};
 $('#cp').onclick=()=>{const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#im').value=c;try{navigator.clipboard.writeText(c).then(()=>toast('Хуулагдлаа'),()=>toast('Кодыг гараар хуулна уу'))}catch(e){toast('Кодыг гараар хуулна уу')}};
-$('#rs').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#im').value.trim()))));if(!o||typeof o.learned!=='object')throw 0;S=Object.assign(fresh(),o);buildOrder();save();toast('Сэргээлээ');setTab('home')}catch(e){toast('Код буруу')}};
+$('#rs').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#im').value.trim()))));if(!o||typeof o.learned!=='object')throw 0;S=S&&S.lessons?mergeS(S,Object.assign(fresh(),o)):Object.assign(fresh(),o);buildOrder();save();toast('Сэргээлээ · ахиц нэгтгэгдлээ');setTab('home')}catch(e){toast('Код буруу')}};
 $('#rt').onclick=()=>sheet('<h2 style="font-size:30px">Бүгдийг устгах уу?</h2><p class="lbl">Бүх ахиц устна, буцаах боломжгүй.</p><button class="pill" data-close="n">Болих<i>✕</i></button><button class="soft" data-close="y" style="color:var(--bad);background:#fde4e1">Устгах</button>',v=>{if(v==='y'){S=null;try{localStorage.removeItem(KEY)}catch(e){}onboard()}})}
 /* onboarding */
 function onboard(){$('#nav').hidden=true;$('.foot')&&$('.foot').remove();
@@ -632,7 +644,7 @@ let lastDay=today();document.addEventListener('visibilitychange',()=>{if(documen
 new MutationObserver(()=>{try{const h=$('#nav').hidden;if(h&&S&&location.hash!=='#play')location.hash='play';else if(!h&&location.hash==='#play')history.back()}catch(e){}}).observe($('#nav'),{attributes:true,attributeFilter:['hidden']});
 addEventListener('hashchange',()=>{if(location.hash!=='#play'&&S&&$('#nav').hidden){$('.modal')&&document.querySelectorAll('.modal').forEach(m=>m.remove());try{speechSynthesis.cancel()}catch(e){}setTab('home')}});
 (async()=>{try{const r=await fetch('words.json'),j=await r.json();W=j.words;TOP=j.topics}catch(e){app.innerHTML='<p class="lbl" style="padding-top:40px">Үгийн санг ачаалж чадсангүй. Интернэтээ шалгаад дахин нээнэ үү.</p>';return}
-load();if(!S)return onboard();if(S.start<2)S.start=2;migWk();buildOrder();checkStreak();bday();setTab('home')})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}load();if(!S)return onboard();if(S.start<2)S.start=2;migWk();buildOrder();checkStreak();bday();setTab('home')})();
 }
 </script>
 <script>
