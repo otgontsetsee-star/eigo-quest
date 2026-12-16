@@ -254,9 +254,9 @@ const DC=['rgba(255,157,92,.68)','rgba(246,214,74,.66)','rgba(184,164,255,.66)',
 const SPK='<svg><use href="#spk"/></svg>',ARR='→';
 let W=[],TOP=[],ORDER=[],S,Q=null,tick=null,gtick=null;
 const fresh=()=>({name:'',start:2,learned:{},lessons:0,lessonWords:[],lessonDate:'',today:null,streak:0,best:0,last:'',days:[],freezes:0,xp:0,coins:100,wish:[{n:'Бөмбөлөгт цай',c:400},{n:'Хамт кино үзэх орой',c:900},{n:'Манга ном',c:1600},{n:'Аниме фигур',c:3000}],claims:[],badges:[],maxCombo:0,early:0,night:0,readCh:[],tests:{},wk:{},exams:{},legSeen:-1,pet:{id:1,on:1,x:-1,y:-1},gram:{},facts:[],blitz:0,log:{},wa:{},pin:'',bday:'02-19',bdayY:0,miles:[],started:today()});
-function load(){try{const t=localStorage.getItem(KEY);S=t?Object.assign(fresh(),JSON.parse(t)):null}catch(e){S=null}}
+let LOADERR=false;function load(){LOADERR=false;let t=null;try{t=localStorage.getItem(KEY)}catch(e){LOADERR=true;S=null;return}const P=x=>{try{const o=JSON.parse(x);return o&&typeof o.learned==='object'?o:null}catch(e){return null}};let o=t?P(t):null;if(!o){let b=null;try{b=localStorage.getItem(KEY+'.bak')}catch(e){}o=b?P(b):null;if(t&&!o){try{localStorage.setItem(KEY+'.broken.'+Date.now(),t)}catch(e){}}}S=o?Object.assign(fresh(),o):null}
 function migWk(){try{if(!S||Object.keys(S.wk||{}).length||!S.lessonWords||!S.lessonWords.length)return;const mon=wkStart(new Date());let n=0;for(let q=0;q<6;q++){const L=S.log[ds(plus(mon,q))];if(L&&L.l)n++}if(S.lessonDate===today()&&!(S.log[today()]||{}).l)n++;if(!n)return;S.wk[ds(mon)]=[...new Set([].concat(...S.lessonWords.slice(-n)))];save()}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);if(!save._t||Date.now()-save._t>60000){save._t=Date.now();localStorage.setItem(KEY+'.bak',j)}}catch(e){}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 let voice=null,noEn=false;function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;noEn=v.length>0&&!voice}catch(e){}}
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch(e){}
@@ -649,7 +649,7 @@ let lastDay=today();document.addEventListener('visibilitychange',()=>{if(documen
 new MutationObserver(()=>{try{const h=$('#nav').hidden;if(h&&S&&location.hash!=='#play')location.hash='play';else if(!h&&location.hash==='#play')history.back()}catch(e){}}).observe($('#nav'),{attributes:true,attributeFilter:['hidden']});
 addEventListener('hashchange',()=>{if(location.hash!=='#play'&&S&&$('#nav').hidden){$('.modal')&&document.querySelectorAll('.modal').forEach(m=>m.remove());try{speechSynthesis.cancel()}catch(e){}setTab('home')}});
 (async()=>{try{const r=await fetch('words.json'),j=await r.json();W=j.words;TOP=j.topics}catch(e){app.innerHTML='<p class="lbl" style="padding-top:40px">Үгийн санг ачаалж чадсангүй. Интернэтээ шалгаад дахин нээнэ үү.</p>';return}
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}load();if(!S)return onboard();if(S.start<2)S.start=2;migWk();buildOrder();checkStreak();bday();setTab('home')})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}load();if(LOADERR){document.body.innerHTML='<div style="padding:40px 24px;font-family:sans-serif"><h2>Ахицыг уншиж чадсангүй</h2><p>Апп-аа хаагаад дахин нээнэ үү. Ахиц устаагүй.</p></div>';return}if(!S)return onboard();if(S.start<2)S.start=2;migWk();buildOrder();checkStreak();bday();setTab('home')})();
 }
 </script>
 <script>
